@@ -1,0 +1,370 @@
+:root {
+  color-scheme: dark;
+  --bg: #07111f;
+  --panel: rgba(10, 16, 31, 0.72);
+  --panel-strong: rgba(14, 24, 45, 0.92);
+  --border: rgba(148, 163, 184, 0.2);
+  --text: #e5eef8;
+  --muted: #94a3b8;
+  --accent: #7c3aed;
+  --accent-2: #06b6d4;
+  --accent-3: #f59e0b;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: radial-gradient(circle at top, #14233f, var(--bg) 48%);
+  color: var(--text);
+}
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.glow {
+  position: absolute;
+  filter: blur(72px);
+  opacity: 0.45;
+}
+
+.glow-a {
+  width: 320px;
+  height: 320px;
+  background: #7c3aed;
+  top: -60px;
+  left: -40px;
+}
+
+.glow-b {
+  width: 320px;
+  height: 320px;
+  background: #0ea5e9;
+  right: 10%;
+  top: 10%;
+}
+
+.glow-c {
+  width: 260px;
+  height: 260px;
+  background: #f97316;
+  bottom: 10%;
+  left: 30%;
+}
+
+.experience {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(320px, 0.95fr);
+  gap: 24px;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 40px 20px 64px;
+}
+
+.glass-panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(24px);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.28);
+  border-radius: 28px;
+}
+
+.composer {
+  padding: 32px;
+}
+
+.preview-column {
+  display: grid;
+  gap: 20px;
+  align-content: start;
+}
+
+.preview-card,
+.result-card {
+  padding: 24px;
+}
+
+.eyebrow-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: rgba(124, 58, 237, 0.12);
+  border: 1px solid rgba(124, 58, 237, 0.24);
+  color: #d8b4fe;
+  font-size: 0.85rem;
+}
+
+.eyebrow.muted {
+  color: var(--muted);
+  background: rgba(148, 163, 184, 0.08);
+  border-color: rgba(148, 163, 184, 0.16);
+}
+
+h1 {
+  margin: 18px 0 14px;
+  font-size: clamp(2.5rem, 5vw, 4.2rem);
+  line-height: 1.02;
+}
+
+h2,
+h3,
+h4,
+p {
+  margin-top: 0;
+}
+
+.lead {
+  max-width: 760px;
+  color: #cad6e5;
+  line-height: 1.7;
+}
+
+.progress-rail {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 28px 0;
+}
+
+.progress-rail button {
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  background: rgba(148, 163, 184, 0.06);
+  color: var(--muted);
+  cursor: default;
+}
+
+.progress-rail button[data-active="true"] {
+  background: linear-gradient(135deg, rgba(124, 58, 237, 0.24), rgba(6, 182, 212, 0.18));
+  color: #fff;
+  border-color: rgba(124, 58, 237, 0.4);
+}
+
+.onboarding-form {
+  display: grid;
+  gap: 22px;
+}
+
+.step-panel {
+  display: grid;
+  gap: 18px;
+  padding: 24px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.12);
+  border-radius: 24px;
+}
+
+.step-kicker {
+  color: #a5b4fc;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.step-copy p,
+.preview-summary,
+.preview-block p,
+.result-card p {
+  color: #c8d4e4;
+  line-height: 1.7;
+}
+
+.field {
+  display: grid;
+  gap: 10px;
+}
+
+.field span,
+.choice-group h3,
+.preview-block h3,
+.result-card h4 {
+  color: #f8fafc;
+  font-size: 0.95rem;
+}
+
+input,
+textarea,
+select,
+button {
+  font: inherit;
+}
+
+textarea,
+select {
+  width: 100%;
+  padding: 16px 18px;
+  color: #f8fafc;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  border-radius: 18px;
+  resize: vertical;
+}
+
+textarea::placeholder {
+  color: #64748b;
+}
+
+.choice-grid {
+  display: grid;
+  gap: 18px;
+}
+
+.choice-group {
+  padding: 18px;
+  border-radius: 20px;
+  background: rgba(8, 15, 30, 0.56);
+  border: 1px solid rgba(148, 163, 184, 0.12);
+}
+
+.chip-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.choice-chip,
+.primary-btn,
+.secondary-btn,
+.ghost-btn,
+.progress-rail button {
+  appearance: none;
+  border-radius: 999px;
+  padding: 12px 16px;
+  border: 1px solid transparent;
+}
+
+.choice-chip {
+  background: rgba(15, 23, 42, 0.9);
+  color: #dbe5f1;
+  border-color: rgba(148, 163, 184, 0.16);
+  cursor: pointer;
+}
+
+.choice-chip[data-selected="true"] {
+  background: linear-gradient(135deg, rgba(124, 58, 237, 0.22), rgba(6, 182, 212, 0.18));
+  border-color: rgba(125, 211, 252, 0.45);
+  color: #fff;
+}
+
+.step-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.primary-btn,
+.secondary-btn,
+.ghost-btn {
+  cursor: pointer;
+}
+
+.primary-btn {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #fff;
+}
+
+.secondary-btn {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(148, 163, 184, 0.16);
+  color: #fff;
+}
+
+.ghost-btn {
+  background: transparent;
+  border-color: rgba(148, 163, 184, 0.18);
+  color: #cbd5e1;
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 52px;
+  padding: 12px 16px;
+  border-radius: 18px;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  background: rgba(15, 23, 42, 0.88);
+  color: #dbe5f1;
+}
+
+.status-pill[data-state="success"] {
+  border-color: rgba(74, 222, 128, 0.35);
+  color: #bbf7d0;
+}
+
+.status-pill[data-state="error"] {
+  border-color: rgba(248, 113, 113, 0.35);
+  color: #fecaca;
+}
+
+.preview-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.preview-block,
+.history-list li {
+  padding: 16px;
+  border-radius: 18px;
+  background: rgba(8, 15, 30, 0.58);
+  border: 1px solid rgba(148, 163, 184, 0.12);
+}
+
+ul {
+  padding-left: 18px;
+  margin: 0;
+}
+
+li + li {
+  margin-top: 8px;
+}
+
+.history-list {
+  display: grid;
+  gap: 10px;
+  list-style: none;
+  padding-left: 0;
+}
+
+.error {
+  color: #fecaca;
+}
+
+@media (max-width: 1080px) {
+  .experience {
+    grid-template-columns: 1fr;
+  }
+
+  .preview-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .composer,
+  .preview-card,
+  .result-card {
+    padding: 22px 18px;
+  }
+
+  h1 {
+    font-size: 2.5rem;
+  }
+}

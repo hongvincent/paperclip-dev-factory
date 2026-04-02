@@ -1,0 +1,83 @@
+from fastapi.testclient import TestClient
+
+from app.main import create_app
+
+
+class FakeService:
+    def __init__(self, run, prefill):
+        self.run = run
+        self.prefill = prefill
+
+    def process_intake(self, intake):
+        return self.run
+
+    def list_runs(self):
+        return [self.run]
+
+    def suggest_prefill(self, request):
+        return self.prefill
+
+
+def test_api_request_endpoint_returns_serialized_run(sample_run, sample_prefill):
+    client = TestClient(create_app(service=FakeService(sample_run, sample_prefill)))
+
+    response = client.post(
+        "/api/requests",
+        json={
+            "idea": sample_run.intake.idea,
+            "target_users": sample_run.intake.target_users,
+            "must_have_features": sample_run.intake.must_have_features,
+            "constraints": sample_run.intake.constraints,
+            "github_visibility": sample_run.intake.github_visibility,
+        },
+    )
+
+    assert response.status_code == 201
+    assert response.json()["blueprint"]["product_name"] == "Factory Forge"
+    assert response.json()["verification_gate"]["approval"]["status"] == "passed"
+
+
+def test_prefill_endpoint_returns_ai_suggestions(
+    sample_run,
+    sample_prefill,
+    sample_prefill_request,
+):
+    client = TestClient(create_app(service=FakeService(sample_run, sample_prefill)))
+
+    response = client.post(
+        "/api/onboarding/prefill",
+        json=sample_prefill_request.model_dump(),
+    )
+
+    assert response.status_code == 200
+    assert response.json()["product_name"] == "Ops Orbit"
+    assert response.json()["must_have_features"][0] == "AI 요청 분류"
+
+
+def test_index_sets_security_headers(sample_run, sample_prefill):
+    client = TestClient(create_app(service=FakeService(sample_run, sample_prefill)))
+
+    response = client.get("/")
+
+    assert response.status_code == 200
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert "content-security-policy" in response.headers
+
+
+def test_factory_form_renders_result_card(sample_run, sample_prefill):
+    client = TestClient(create_app(service=FakeService(sample_run, sample_prefill)))
+
+    response = client.post(
+        "/factory",
+        data={
+            "idea": sample_run.intake.idea,
+            "target_users": sample_run.intake.target_users,
+            "must_have_features": "\n".join(sample_run.intake.must_have_features),
+            "constraints": "\n".join(sample_run.intake.constraints),
+            "github_visibility": sample_run.intake.github_visibility,
+        },
+    )
+
+    assert response.status_code == 200
+    assert "Factory Forge" in response.text
+    assert "승인 생성 완료" in response.text
