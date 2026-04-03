@@ -7,6 +7,9 @@ from fastapi.templating import Jinja2Templates
 from pydantic import ValidationError
 
 from app.config import get_settings
+from app.health import router as health_router
+from app.logging_config import configure_logging
+from app.middleware import RequestIdMiddleware
 from app.models import FactoryIntake, OnboardingPrefillRequest, OnboardingProfile
 from app.onboarding import HeuristicOnboardingPrefill, OpenAIOnboardingPrefill
 from app.paperclip import PaperclipOrchestrator
@@ -19,9 +22,16 @@ templates = Jinja2Templates(directory=str(APP_DIR / "templates"))
 
 
 def create_app(service: DevelopmentFactoryService | None = None) -> FastAPI:
+    settings = get_settings()
+    configure_logging(log_level=settings.log_level)
+    settings.log_startup_info()
+
     app = FastAPI(title="Paperclip Dev Factory")
+    app.add_middleware(RequestIdMiddleware)
+    app.include_router(health_router)
     app.mount("/static", StaticFiles(directory=str(APP_DIR / "static")), name="static")
     app.state.service = service or _build_service()
+
     @app.middleware("http")
     async def add_security_headers(request: Request, call_next):
         response = await call_next(request)
