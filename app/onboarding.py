@@ -1,10 +1,13 @@
 import json
-import re
 from typing import Protocol
 
+import structlog
 from openai import OpenAI
 
 from app.models import OnboardingPrefillRequest, OnboardingPrefillResponse
+from app.text_utils import make_product_name, parse_json_block
+
+logger = structlog.stdlib.get_logger("app.onboarding")
 
 PERSONA_TARGETS = {
     "solo-founder": "아이디어를 빠르게 검증하고 싶은 1인 창업자와 초기 운영자",
@@ -55,7 +58,7 @@ class HeuristicOnboardingPrefill:
         self.model_name = model_name
 
     def suggest(self, request: OnboardingPrefillRequest) -> OnboardingPrefillResponse:
-        product_name = _make_product_name(request.idea)
+        product_name = make_product_name(request.idea, max_tokens=2, fallback="Launch Orbit")
         features = INTENT_FEATURES[request.intent] + ["진행 상태 대시보드"]
         constraints = LAUNCH_CONSTRAINTS[request.launch_speed] + ["AI 제안은 사용자가 검토 후 확정"]
         return OnboardingPrefillResponse(
@@ -82,6 +85,7 @@ class OpenAIOnboardingPrefill:
         self.client = client or OpenAI(api_key=api_key)
 
     def suggest(self, request: OnboardingPrefillRequest) -> OnboardingPrefillResponse:
+        logger.info("openai_prefill_request", model=self.model_name)
         response = self.client.responses.create(
             model=self.model_name,
             input=[
@@ -99,21 +103,8 @@ class OpenAIOnboardingPrefill:
                 },
             ],
         )
-        payload = _parse_json_block(response.output_text)
+        logger.info("openai_prefill_response_received")
+        payload = parse_json_block(response.output_text)
         return OnboardingPrefillResponse.model_validate(payload)
 
 
-def _make_product_name(idea: str) -> str:
-    tokens = re.findall(r"[A-Za-z0-9가-힣]+", idea)
-    if not tokens:
-        return "Launch Orbit"
-    chosen = tokens[:2]
-    return " ".join(word[:1].upper() + word[1:] for word in chosen)
-
-
-def _parse_json_block(output_text: str) -> dict:
-    candidate = output_text.strip()
-    if candidate.startswith("```"):
-        candidate = re.sub(r"^```(?:json)?\s*", "", candidate)
-        candidate = re.sub(r"\s*```$", "", candidate)
-    return json.loads(candidate)

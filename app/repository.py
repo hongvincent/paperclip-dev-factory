@@ -38,6 +38,7 @@ class FactoryRepository:
 
     def _initialize(self) -> None:
         with closing(sqlite3.connect(self.database_path)) as connection:
+            connection.execute("PRAGMA journal_mode=WAL")
             connection.execute(
                 """
                 CREATE TABLE IF NOT EXISTS factory_runs (

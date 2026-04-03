@@ -81,3 +81,42 @@ def test_factory_form_renders_result_card(sample_run, sample_prefill):
     assert response.status_code == 200
     assert "Factory Forge" in response.text
     assert "승인 생성 완료" in response.text
+
+
+def test_factory_form_with_onboarding_profile(sample_run, sample_prefill):
+    client = TestClient(create_app(service=FakeService(sample_run, sample_prefill)))
+
+    response = client.post(
+        "/factory",
+        data={
+            "idea": sample_run.intake.idea,
+            "target_users": sample_run.intake.target_users,
+            "must_have_features": "\n".join(sample_run.intake.must_have_features),
+            "constraints": "\n".join(sample_run.intake.constraints),
+            "github_visibility": sample_run.intake.github_visibility,
+            "persona": "solo-founder",
+            "intent": "launch-product",
+            "vibe": "premium",
+            "launch_speed": "this-week",
+        },
+    )
+
+    assert response.status_code == 200
+    assert "Factory Forge" in response.text
+
+
+def test_factory_form_validation_error_renders_422(sample_run, sample_prefill):
+    client = TestClient(create_app(service=FakeService(sample_run, sample_prefill)))
+
+    response = client.post(
+        "/factory",
+        data={
+            "idea": "이 아이디어는 유효하지만 기능 목록이 비어 실패합니다",
+            "target_users": "사용자",
+            "must_have_features": "   \n   ",
+            "github_visibility": "public",
+        },
+    )
+
+    assert response.status_code == 422
+    assert "text/html" in response.headers["content-type"]

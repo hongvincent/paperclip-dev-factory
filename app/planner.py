@@ -1,10 +1,13 @@
 import json
-import re
 from typing import Protocol
 
+import structlog
 from openai import OpenAI
 
 from app.models import BuildBlueprint, FactoryIntake
+from app.text_utils import make_product_name, parse_json_block, shorten
+
+logger = structlog.stdlib.get_logger("app.planner")
 
 
 class Planner(Protocol):
@@ -17,10 +20,10 @@ class HeuristicPlanner:
         self.model_name = model_name
 
     def generate_blueprint(self, intake: FactoryIntake) -> BuildBlueprint:
-        product_name = _make_product_name(intake.idea)
+        product_name = make_product_name(intake.idea)
         return BuildBlueprint(
             product_name=product_name,
-            summary=_shorten(intake.idea),
+            summary=shorten(intake.idea),
             target_users=intake.target_users,
             mvp_scope=intake.must_have_features,
             agent_roster=[
@@ -68,17 +71,22 @@ class OpenAIPlanner:
         self.client = client or OpenAI(api_key=api_key)
 
     def generate_blueprint(self, intake: FactoryIntake) -> BuildBlueprint:
-        response = self.client.responses.create(
-            model=self.model_name,
-            reasoning={"effort": self.reasoning_effort},
-            input=[
+        logger.info("openai_blueprint_request", model=self.model_name)
+        kwargs: dict = {"model": self.model_name}
+        if self.reasoning_effort and self.reasoning_effort != "none":
+            kwargs["reasoning"] = {"effort": self.reasoning_effort}
+        kwargs["input"] = [
                 {
                     "role": "system",
                     "content": (
                         "You turn a non-technical software request into a concise JSON blueprint. "
-                        "Return JSON only with keys: product_name, summary, target_users, "
-                        "mvp_scope, agent_roster, verification_checks. "
-                        "agent_roster must contain planner, builder, qa roles."
+                        "Return ONLY valid JSON (no markdown fences) with this exact structure:\n"
+                        '{"product_name":"string","summary":"string","target_users":"string",'
+                        '"mvp_scope":["feature1","feature2"],'
+                        '"agent_roster":[{"name":"string","role":"planner","goal":"string","desired_skills":["skill"]},'
+                        '{"name":"string","role":"builder","goal":"string","desired_skills":["skill"]},'
+                        '{"name":"string","role":"qa","goal":"string","desired_skills":["skill"]}],'
+                        '"verification_checks":["check1","check2"]}'
                     ),
                 },
                 {
@@ -99,31 +107,11 @@ class OpenAIPlanner:
                         ensure_ascii=False,
                     ),
                 },
-            ],
-        )
-        payload = _parse_json_block(response.output_text)
+            ]
+        response = self.client.responses.create(**kwargs)
+        logger.info("openai_blueprint_response_received")
+        payload = parse_json_block(response.output_text)
         payload["chosen_model"] = self.model_name
         return BuildBlueprint.model_validate(payload)
 
 
-def _make_product_name(idea: str) -> str:
-    tokens = re.findall(r"[A-Za-z0-9가-힣]+", idea)
-    if not tokens:
-        return "Paperclip Factory"
-    chosen = tokens[:3]
-    return " ".join(word[:1].upper() + word[1:] for word in chosen)
-
-
-def _shorten(text: str, limit: int = 180) -> str:
-    cleaned = " ".join(text.split())
-    if len(cleaned) <= limit:
-        return cleaned
-    return f"{cleaned[: limit - 1].rstrip()}…"
-
-
-def _parse_json_block(output_text: str) -> dict:
-    candidate = output_text.strip()
-    if candidate.startswith("```"):
-        candidate = re.sub(r"^```(?:json)?\s*", "", candidate)
-        candidate = re.sub(r"\s*```$", "", candidate)
-    return json.loads(candidate)
