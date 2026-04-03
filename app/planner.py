@@ -1,10 +1,13 @@
 import json
 from typing import Protocol
 
+import structlog
 from openai import OpenAI
 
 from app.models import BuildBlueprint, FactoryIntake
 from app.text_utils import make_product_name, parse_json_block, shorten
+
+logger = structlog.stdlib.get_logger("app.planner")
 
 
 class Planner(Protocol):
@@ -68,6 +71,7 @@ class OpenAIPlanner:
         self.client = client or OpenAI(api_key=api_key)
 
     def generate_blueprint(self, intake: FactoryIntake) -> BuildBlueprint:
+        logger.info("openai_blueprint_request", model=self.model_name)
         response = self.client.responses.create(
             model=self.model_name,
             reasoning={"effort": self.reasoning_effort},
@@ -101,6 +105,7 @@ class OpenAIPlanner:
                 },
             ],
         )
+        logger.info("openai_blueprint_response_received")
         payload = parse_json_block(response.output_text)
         payload["chosen_model"] = self.model_name
         return BuildBlueprint.model_validate(payload)

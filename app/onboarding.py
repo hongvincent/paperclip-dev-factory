@@ -1,10 +1,13 @@
 import json
 from typing import Protocol
 
+import structlog
 from openai import OpenAI
 
 from app.models import OnboardingPrefillRequest, OnboardingPrefillResponse
 from app.text_utils import make_product_name, parse_json_block
+
+logger = structlog.stdlib.get_logger("app.onboarding")
 
 PERSONA_TARGETS = {
     "solo-founder": "아이디어를 빠르게 검증하고 싶은 1인 창업자와 초기 운영자",
@@ -82,6 +85,7 @@ class OpenAIOnboardingPrefill:
         self.client = client or OpenAI(api_key=api_key)
 
     def suggest(self, request: OnboardingPrefillRequest) -> OnboardingPrefillResponse:
+        logger.info("openai_prefill_request", model=self.model_name)
         response = self.client.responses.create(
             model=self.model_name,
             input=[
@@ -99,6 +103,7 @@ class OpenAIOnboardingPrefill:
                 },
             ],
         )
+        logger.info("openai_prefill_response_received")
         payload = parse_json_block(response.output_text)
         return OnboardingPrefillResponse.model_validate(payload)
 

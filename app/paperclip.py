@@ -1,6 +1,9 @@
 import httpx
+import structlog
 
 from app.models import AgentHireResult, BuildBlueprint, FactoryIntake, OrchestrationSummary
+
+logger = structlog.stdlib.get_logger("app.paperclip")
 
 
 class PaperclipOrchestrator:
@@ -24,6 +27,7 @@ class PaperclipOrchestrator:
         blueprint: BuildBlueprint,
     ) -> OrchestrationSummary:
         if not self.base_url or not self.company_id:
+            logger.info("paperclip_dry_run_mode")
             return OrchestrationSummary(
                 dry_run=True,
                 notes=[
@@ -32,6 +36,7 @@ class PaperclipOrchestrator:
                 ],
             )
 
+        logger.info("paperclip_orchestration_started", company_id=self.company_id)
         owned_client = self.http_client is None
         client = self.http_client or httpx.Client(base_url=self.base_url.rstrip("/"), timeout=10.0)
         try:
@@ -45,6 +50,11 @@ class PaperclipOrchestrator:
             if owned_client:
                 client.close()
 
+        logger.info(
+            "paperclip_orchestration_complete",
+            approval_id=approval_id,
+            agent_count=len(agent_hires),
+        )
         return OrchestrationSummary(
             approval_id=approval_id,
             agent_hires=agent_hires,
