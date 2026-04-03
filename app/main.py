@@ -114,6 +114,7 @@ def create_app(service: DevelopmentFactoryService | None = None) -> FastAPI:
 def _build_service() -> DevelopmentFactoryService:
     settings = get_settings()
     repository = FactoryRepository(settings.database_path)
+    heuristic_planner = HeuristicPlanner(model_name=settings.openai_model)
     planner = (
         OpenAIPlanner(
             api_key=settings.openai_api_key,
@@ -121,7 +122,7 @@ def _build_service() -> DevelopmentFactoryService:
             reasoning_effort=settings.openai_reasoning_effort,
         )
         if settings.openai_api_key
-        else HeuristicPlanner(model_name=settings.openai_model)
+        else heuristic_planner
     )
     orchestrator = PaperclipOrchestrator(
         base_url=settings.paperclip_base_url,
@@ -144,6 +145,7 @@ def _build_service() -> DevelopmentFactoryService:
         orchestrator=orchestrator,
         prefill_generator=prefill_generator,
         fallback_prefill_generator=heuristic_prefill,
+        fallback_planner=heuristic_planner,
     )
 
 
