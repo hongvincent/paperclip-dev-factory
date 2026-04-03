@@ -1,0 +1,40 @@
+services:
+  orchestration:
+    build:
+      context: ../paperclip-orchestration
+    environment:
+      LOG_LEVEL: INFO
+      DATABASE_PATH: /app/data/orchestration.db
+    ports:
+      - "3100:3100"
+    volumes:
+      - orchestration-data:/app/data
+      - ../paperclip-orchestration:/workspace/paperclip-orchestration:ro
+    restart: unless-stopped
+
+  factory:
+    build:
+      context: .
+    depends_on:
+      orchestration:
+        condition: service_healthy
+    environment:
+      LOG_LEVEL: INFO
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-5.4}
+      OPENAI_REASONING_EFFORT: ${OPENAI_REASONING_EFFORT:-medium}
+      PAPERCLIP_BASE_URL: http://orchestration:3100
+      PAPERCLIP_COMPANY_ID: ${PAPERCLIP_COMPANY_ID:-test-company-123}
+      PAPERCLIP_AGENT_MODEL: ${PAPERCLIP_AGENT_MODEL:-gpt-5.4-mini}
+      PAPERCLIP_AGENT_WORKDIR: /workspace/paperclip-dev-factory
+      DATABASE_PATH: /app/data/factory.db
+    ports:
+      - "8000:8000"
+    volumes:
+      - factory-data:/app/data
+      - ./:/workspace/paperclip-dev-factory:ro
+    restart: unless-stopped
+
+volumes:
+  orchestration-data:
+  factory-data:

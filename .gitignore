@@ -3,7 +3,10 @@
 __pycache__/
 .pytest_cache/
 .ruff_cache/
+.coverage
 *.pyc
 *.db
 *.egg-info/
+.omc/
+docs/superpowers/
 data/

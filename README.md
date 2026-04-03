@@ -96,6 +96,30 @@ git clone https://github.com/hongvincent/paperclip-dev-factory.git
 git clone https://github.com/hongvincent/paperclip-orchestration.git
 ```
 
+### 1.5) 가장 쉬운 실행: 통합 Docker Compose
+
+두 저장소를 **같은 상위 디렉터리**에 클론했다면 `paperclip-dev-factory` 안의
+`docker-compose.stack.yml` 하나로 같이 띄울 수 있습니다.
+
+```bash
+cd paperclip-dev-factory
+cp .env.example .env
+docker compose -f docker-compose.stack.yml up --build
+```
+
+이 방법은 아래를 한 번에 처리합니다.
+
+- `paperclip-orchestration` 빌드/실행
+- `paperclip-dev-factory` 빌드/실행
+- Dev Factory가 `http://orchestration:3100` 으로 자동 연결
+
+브라우저 접속:
+
+- UI: `http://localhost:8000`
+- orchestration health: `http://localhost:3100/health`
+
+OpenAI를 같이 쓰고 싶다면 `.env` 안의 `OPENAI_API_KEY`만 채우면 됩니다.
+
 ### 2) 오케스트레이션 서버 실행
 
 터미널 A:
@@ -295,6 +319,7 @@ make run
 - live 흐름을 보려면 `paperclip-orchestration`을 먼저 켜야 합니다.
 - `PAPERCLIP_AGENT_WORKDIR`는 Dev Factory 저장소 절대경로로 넣는 편이 가장 안전합니다.
 - OpenAI 키가 없어도 데모는 가능합니다.
+- Docker로 두 개를 같이 띄우려면 `paperclip-dev-factory/docker-compose.stack.yml` 을 쓰면 됩니다.
 
 ## 🧪 테스트
 
