@@ -72,17 +72,21 @@ class OpenAIPlanner:
 
     def generate_blueprint(self, intake: FactoryIntake) -> BuildBlueprint:
         logger.info("openai_blueprint_request", model=self.model_name)
-        response = self.client.responses.create(
-            model=self.model_name,
-            reasoning={"effort": self.reasoning_effort},
-            input=[
+        kwargs: dict = {"model": self.model_name}
+        if self.reasoning_effort and self.reasoning_effort != "none":
+            kwargs["reasoning"] = {"effort": self.reasoning_effort}
+        kwargs["input"] = [
                 {
                     "role": "system",
                     "content": (
                         "You turn a non-technical software request into a concise JSON blueprint. "
-                        "Return JSON only with keys: product_name, summary, target_users, "
-                        "mvp_scope, agent_roster, verification_checks. "
-                        "agent_roster must contain planner, builder, qa roles."
+                        "Return ONLY valid JSON (no markdown fences) with this exact structure:\n"
+                        '{"product_name":"string","summary":"string","target_users":"string",'
+                        '"mvp_scope":["feature1","feature2"],'
+                        '"agent_roster":[{"name":"string","role":"planner","goal":"string","desired_skills":["skill"]},'
+                        '{"name":"string","role":"builder","goal":"string","desired_skills":["skill"]},'
+                        '{"name":"string","role":"qa","goal":"string","desired_skills":["skill"]}],'
+                        '"verification_checks":["check1","check2"]}'
                     ),
                 },
                 {
@@ -103,8 +107,8 @@ class OpenAIPlanner:
                         ensure_ascii=False,
                     ),
                 },
-            ],
-        )
+            ]
+        response = self.client.responses.create(**kwargs)
         logger.info("openai_blueprint_response_received")
         payload = parse_json_block(response.output_text)
         payload["chosen_model"] = self.model_name
