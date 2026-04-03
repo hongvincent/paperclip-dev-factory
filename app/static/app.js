@@ -83,14 +83,19 @@ async function handlePrefill() {
     launch_speed: hiddenLaunchSpeed.value,
   };
 
+  if (!payload.idea || payload.idea.length < 12) {
+    statusBox.textContent = "아이디어는 최소 12자 이상 입력해주세요.";
+    statusBox.dataset.state = "error";
+    return;
+  }
+
   if (
-    !payload.idea ||
     !payload.persona ||
     !payload.intent ||
     !payload.vibe ||
     !payload.launch_speed
   ) {
-    statusBox.textContent = "먼저 아이디어와 온보딩 선택 항목을 채워주세요.";
+    statusBox.textContent = "먼저 온보딩 선택 항목(역할/의도/톤/속도)을 모두 채워주세요.";
     statusBox.dataset.state = "error";
     return;
   }
@@ -146,6 +151,22 @@ document.querySelectorAll("[data-prev-step]").forEach((button) => {
 
 document.querySelectorAll("[data-run-prefill]").forEach((button) => {
   button.addEventListener("click", handlePrefill);
+});
+
+document.querySelectorAll("[data-fill-example]").forEach((button) => {
+  button.addEventListener("click", () => {
+    ideaField.value = "운영팀의 반복 요청을 자동 분류하고, 승인과 작업 생성을 한 화면에서 처리하는 AI 워크스페이스";
+    updatePreview();
+  });
+});
+
+document.querySelectorAll("[data-quick-select]").forEach((button) => {
+  button.addEventListener("click", () => {
+    setChipValue("persona", "ops-manager");
+    setChipValue("intent", "automate-workflow");
+    setChipValue("vibe", "premium");
+    setChipValue("launch_speed", "this-month");
+  });
 });
 
 form?.addEventListener("input", updatePreview);
