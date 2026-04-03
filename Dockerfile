@@ -9,7 +9,7 @@ RUN pip install --no-cache-dir . && pip cache purge
 
 COPY app/ ./app/
 
-RUN chown -R app:app /app
+RUN mkdir -p /app/data && chown -R app:app /app
 USER app
 
 EXPOSE 8000
