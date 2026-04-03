@@ -170,6 +170,10 @@ p {
   border-radius: 24px;
 }
 
+.step-panel[hidden] {
+  display: none !important;
+}
+
 .step-kicker {
   color: #a5b4fc;
   font-size: 0.85rem;
