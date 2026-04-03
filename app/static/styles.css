@@ -147,7 +147,7 @@ p {
   border: 1px solid rgba(148, 163, 184, 0.16);
   background: rgba(148, 163, 184, 0.06);
   color: var(--muted);
-  cursor: default;
+  cursor: pointer;
 }
 
 .progress-rail button[data-active="true"] {
@@ -317,6 +317,47 @@ textarea::placeholder {
   color: #fecaca;
 }
 
+.step-error,
+.muted-note {
+  margin: 0;
+  color: #fecaca;
+  line-height: 1.6;
+}
+
+.orchestration-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  background: rgba(15, 23, 42, 0.88);
+}
+
+.orchestration-pill[data-mode="live"] {
+  border-color: rgba(74, 222, 128, 0.35);
+  color: #bbf7d0;
+}
+
+.orchestration-pill[data-mode="dry-run"] {
+  border-color: rgba(250, 204, 21, 0.3);
+  color: #fde68a;
+}
+
+.status-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.status-card {
+  padding: 16px;
+  border-radius: 18px;
+  background: rgba(8, 15, 30, 0.58);
+  border: 1px solid rgba(148, 163, 184, 0.12);
+}
+
 .preview-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -347,6 +388,10 @@ li + li {
   padding-left: 0;
 }
 
+.history-list.compact {
+  gap: 8px;
+}
+
 .error {
   color: #fecaca;
 }
@@ -355,6 +400,7 @@ li + li {
   .experience {
     grid-template-columns: 1fr;
   }
+  .status-grid,
 
   .preview-grid {
     grid-template-columns: 1fr;

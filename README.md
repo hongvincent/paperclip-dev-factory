@@ -2,7 +2,7 @@
 
 > 비개발자가 요구사항만 입력하면 프로젝트 청사진을 만들고, Paperclip 오케스트레이션 계층에 연결해 에이전트 팀 구성을 시작할 수 있게 하는 프로덕션 급 MVP
 
-[![Tests](https://img.shields.io/badge/tests-47_passing-brightgreen)]() [![Coverage](https://img.shields.io/badge/coverage-99%25-brightgreen)]() [![E2E](https://img.shields.io/badge/e2e-34_passing-brightgreen)]()
+[![Tests](https://img.shields.io/badge/tests-50_passing-brightgreen)]() [![Coverage](https://img.shields.io/badge/coverage-99%25-brightgreen)]() [![E2E](https://img.shields.io/badge/e2e-browser_verified-brightgreen)]()
 
 ---
 
@@ -66,8 +66,9 @@
   - 자동 에이전트 구성 (planner/builder/qa)
 
 - **🔗 Paperclip 오케스트레이션**
+  - 별도 `paperclip-orchestration` 서버와 연동
   - 승인 생성, 에이전트 고용, 대시보드 조회
-  - Dry-run 모드 (Paperclip 미설정 시)
+  - 미설정 시 Dry-run 모드로 안전하게 폴백
 
 - **✅ 5단계 검증 게이트**
   - Intake → Blueprint → Approval → Agents → Dashboard
@@ -80,6 +81,95 @@
   - 에러 폴백 (planner/orchestrator)
   - Docker + docker-compose
   - CI/CD (GitHub Actions)
+
+## 🚀 다른 피시에서 바로 쓰기
+
+이 프로젝트는 이제 **두 저장소를 같이 실행**하는 구성이 가장 자연스럽습니다.
+
+- UI/온보딩 클라이언트: `paperclip-dev-factory`
+- 오케스트레이션 서버: `paperclip-orchestration`
+
+### 1) 저장소 클론
+
+```bash
+git clone https://github.com/hongvincent/paperclip-dev-factory.git
+git clone https://github.com/hongvincent/paperclip-orchestration.git
+```
+
+### 2) 오케스트레이션 서버 실행
+
+터미널 A:
+
+```bash
+cd paperclip-orchestration
+cp .env.example .env
+python3 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install -e ".[dev]"
+make run
+```
+
+정상 실행되면 `http://localhost:3100/health` 가 응답합니다.
+
+### 3) Dev Factory 실행
+
+터미널 B:
+
+```bash
+cd paperclip-dev-factory
+cp .env.example .env
+python3 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install -e ".[dev]"
+```
+
+`.env`에서 최소한 아래 값을 맞춰주세요.
+
+```bash
+PAPERCLIP_BASE_URL=http://localhost:3100
+PAPERCLIP_COMPANY_ID=test-company-123
+PAPERCLIP_AGENT_WORKDIR=/absolute/path/to/paperclip-dev-factory
+OPENAI_API_KEY=
+```
+
+- `OPENAI_API_KEY`는 비워도 됩니다. 비워두면 AI 프리필과 청사진 생성은 휴리스틱 폴백으로 동작합니다.
+- 실제 OpenAI 응답을 쓰고 싶다면 `OPENAI_API_KEY`만 채우면 됩니다.
+
+그다음 실행:
+
+```bash
+make run
+```
+
+브라우저에서 `http://localhost:8000` 접속 후 온보딩을 완료하면,
+
+- Approval 생성
+- Agent 3개 hire 요청
+- Dashboard 조회
+
+까지 실제 local orchestration 서버에 반영됩니다.
+
+### 4) 가장 빠른 검증 순서
+
+```bash
+curl http://localhost:3100/health
+curl http://localhost:8000/health
+```
+
+그 다음 브라우저에서:
+
+1. 아이디어 브리프 입력
+2. Routing 선택
+3. `AI 초안 만들기`
+4. `청사진 만들기`
+
+결과 카드에서 아래가 보이면 live 연동 성공입니다.
+
+- `라이브 Paperclip 연결됨`
+- approval id
+- `planner / builder / qa · pending_approval`
+- dashboard 요약
+- 검증 게이트 5개 `passed`
 
 ## 🚀 빠른 시작
 
@@ -104,7 +194,11 @@ make install
 
 # 2. .env 설정
 cp .env.example .env
+# 3. 필요 시 orchestration 연결 값 입력
+# PAPERCLIP_BASE_URL=http://localhost:3100
+# PAPERCLIP_COMPANY_ID=test-company-123
 
+# 4. 실행
 # 3. 실행
 make run
 
@@ -181,15 +275,30 @@ make run
 │  ✅ 검증 게이트:                                            │
 │     ✓ 입력 검증 완료                                        │
 │     ✓ 청사진 생성 완료                                      │
-│     ⊘ 승인 생성 (Paperclip 미설정 시 skipped)             │
-│     ⊘ 에이전트 고용 (dry-run)                              │
-│     ⊘ 대시보드 조회 (dry-run)                              │
+│     ✓ 승인 생성 완료 또는 dry-run 표시                      │
+│     ✓ 에이전트 고용 완료 또는 dry-run 표시                  │
+│     ✓ 대시보드 조회 완료 또는 dry-run 표시                  │
 └─────────────────────────────────────────────────────────────┘
 ```
 
+### 결과 카드 읽는 법
+
+- **오케스트레이션 상태**: live 연결인지 dry-run인지 바로 표시
+- **Approval**: 생성된 승인 id
+- **Agent hires**: planner / builder / qa 상태
+- **Dashboard**: todo / in progress / pending approval 요약
+- **검증 게이트**: Intake → Blueprint → Approval → Agents → Dashboard 상태
+
+### 다른 피시에서 쓸 때 자주 헷갈리는 점
+
+- `paperclip-dev-factory`만 실행하면 기본적으로는 dry-run이어도 동작합니다.
+- live 흐름을 보려면 `paperclip-orchestration`을 먼저 켜야 합니다.
+- `PAPERCLIP_AGENT_WORKDIR`는 Dev Factory 저장소 절대경로로 넣는 편이 가장 안전합니다.
+- OpenAI 키가 없어도 데모는 가능합니다.
+
 ## 🧪 테스트
 
-### Python Unit + Integration (47 tests, 99% coverage)
+### Python Unit + Integration (50 tests, 99% coverage)
 
 ```bash
 make test      # 전체 실행

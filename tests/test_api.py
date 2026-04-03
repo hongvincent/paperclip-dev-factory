@@ -80,7 +80,7 @@ def test_factory_form_renders_result_card(sample_run, sample_prefill):
 
     assert response.status_code == 200
     assert "Factory Forge" in response.text
-    assert "승인 생성 완료" in response.text
+    assert "오케스트레이션 상태" in response.text
 
 
 def test_factory_form_with_onboarding_profile(sample_run, sample_prefill):
@@ -120,3 +120,59 @@ def test_factory_form_validation_error_renders_422(sample_run, sample_prefill):
 
     assert response.status_code == 422
     assert "text/html" in response.headers["content-type"]
+
+
+def test_factory_form_validation_error_preserves_form_state(sample_run, sample_prefill):
+    client = TestClient(create_app(service=FakeService(sample_run, sample_prefill)))
+
+    response = client.post(
+        "/factory",
+        data={
+            "idea": "운영 요청 자동화를 위한 제품 콘셉트를 더 정교하게 만들고 싶습니다",
+            "target_users": "운영팀과 승인자",
+            "must_have_features": "   \n   ",
+            "constraints": "초기 범위 유지",
+            "github_visibility": "private",
+            "persona": "ops-manager",
+            "intent": "automate-workflow",
+            "vibe": "premium",
+            "launch_speed": "this-month",
+        },
+    )
+
+    assert response.status_code == 422
+    assert 'data-initial-step="2"' in response.text
+    assert "운영 요청 자동화를 위한 제품 콘셉트를 더 정교하게 만들고 싶습니다" in response.text
+    assert 'value="ops-manager"' in response.text
+    assert '<option value="private" selected>' in response.text
+
+
+def test_factory_form_renders_structured_orchestration_status(sample_run, sample_prefill):
+    client = TestClient(create_app(service=FakeService(sample_run, sample_prefill)))
+
+    response = client.post(
+        "/factory",
+        data={
+            "idea": sample_run.intake.idea,
+            "target_users": sample_run.intake.target_users,
+            "must_have_features": "\n".join(sample_run.intake.must_have_features),
+            "constraints": "\n".join(sample_run.intake.constraints),
+            "github_visibility": sample_run.intake.github_visibility,
+        },
+    )
+
+    assert response.status_code == 200
+    assert "오케스트레이션 상태" in response.text
+    assert "app-123" in response.text
+    assert "라이브 Paperclip 연결됨" in response.text
+    assert "planner · pending_approval" in response.text
+
+
+def test_index_formats_recent_run_timestamps(sample_run, sample_prefill):
+    client = TestClient(create_app(service=FakeService(sample_run, sample_prefill)))
+
+    response = client.get("/")
+
+    assert response.status_code == 200
+    assert "2026-04-01 00:00" in response.text
+    assert "2026-04-01 00:00:00+00:00" not in response.text

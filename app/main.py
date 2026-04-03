@@ -10,7 +10,7 @@ from app.config import get_settings
 from app.health import router as health_router
 from app.logging_config import configure_logging
 from app.middleware import RequestIdMiddleware
-from app.models import FactoryIntake, OnboardingPrefillRequest, OnboardingProfile
+from app.models import FactoryIntake, FactoryRun, OnboardingPrefillRequest, OnboardingProfile
 from app.onboarding import HeuristicOnboardingPrefill, OpenAIOnboardingPrefill
 from app.paperclip import PaperclipOrchestrator
 from app.planner import HeuristicPlanner, OpenAIPlanner
@@ -57,7 +57,12 @@ def create_app(service: DevelopmentFactoryService | None = None) -> FastAPI:
         return templates.TemplateResponse(
             request,
             "index.html",
-            {"result": None, "runs": app.state.service.list_runs(), "error": None},
+            _template_context(
+                runs=app.state.service.list_runs(),
+                result=None,
+                error=None,
+                form_state=_build_form_state(),
+            ),
         )
 
     @app.post("/api/requests", status_code=status.HTTP_201_CREATED)
@@ -104,17 +109,34 @@ def create_app(service: DevelopmentFactoryService | None = None) -> FastAPI:
             return templates.TemplateResponse(
                 request,
                 "index.html",
-                {"result": run, "runs": app.state.service.list_runs(), "error": None},
+                _template_context(
+                    runs=app.state.service.list_runs(),
+                    result=run,
+                    error=None,
+                    form_state=_form_state_from_run(run),
+                ),
             )
         except ValidationError as error:
             return templates.TemplateResponse(
                 request,
                 "index.html",
-                {
-                    "result": None,
-                    "runs": app.state.service.list_runs(),
-                    "error": "; ".join(item["msg"] for item in error.errors()),
-                },
+                _template_context(
+                    runs=app.state.service.list_runs(),
+                    result=None,
+                    error="; ".join(item["msg"] for item in error.errors()),
+                    form_state=_build_form_state(
+                        idea=idea,
+                        target_users=target_users,
+                        must_have_features=must_have_features,
+                        constraints=constraints,
+                        github_visibility=github_visibility,
+                        persona=persona,
+                        intent=intent,
+                        vibe=vibe,
+                        launch_speed=launch_speed,
+                        initial_step=2,
+                    ),
+                ),
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             )
 
@@ -162,6 +184,89 @@ def _build_service() -> DevelopmentFactoryService:
 def _split_lines(raw_value: str) -> list[str]:
     values = [line.strip() for line in raw_value.splitlines()]
     return [value for value in values if value]
+def _template_context(
+    *,
+    runs: list[FactoryRun],
+    result: FactoryRun | None,
+    error: str | None,
+    form_state: dict[str, str | int],
+) -> dict:
+    return {
+        "result": result,
+        "runs": runs,
+        "error": error,
+        "form_state": form_state,
+        "gate_items": _gate_items(result) if result else [],
+        "dashboard_summary": _dashboard_summary(result) if result else None,
+    }
+
+
+def _build_form_state(
+    *,
+    idea: str = "",
+    target_users: str = "",
+    must_have_features: str = "",
+    constraints: str = "",
+    github_visibility: str = "public",
+    persona: str = "",
+    intent: str = "",
+    vibe: str = "",
+    launch_speed: str = "",
+    prefill_summary: str = "",
+    initial_step: int = 0,
+) -> dict[str, str | int]:
+    return {
+        "idea": idea,
+        "target_users": target_users,
+        "must_have_features": must_have_features,
+        "constraints": constraints,
+        "github_visibility": github_visibility,
+        "persona": persona,
+        "intent": intent,
+        "vibe": vibe,
+        "launch_speed": launch_speed,
+        "prefill_summary": prefill_summary,
+        "initial_step": initial_step,
+    }
+
+
+def _form_state_from_run(run: FactoryRun) -> dict[str, str | int]:
+    profile = run.intake.onboarding_profile
+    return _build_form_state(
+        idea=run.intake.idea,
+        target_users=run.intake.target_users,
+        must_have_features="\n".join(run.intake.must_have_features),
+        constraints="\n".join(run.intake.constraints),
+        github_visibility=run.intake.github_visibility,
+        persona=profile.persona if profile else "",
+        intent=profile.intent if profile else "",
+        vibe=profile.vibe if profile else "",
+        launch_speed=profile.launch_speed if profile else "",
+        prefill_summary=run.blueprint.summary,
+        initial_step=2,
+    )
+
+
+def _gate_items(run: FactoryRun) -> list[dict[str, str]]:
+    gate = run.verification_gate
+    return [
+        {"label": "입력", "status": gate.intake.status},
+        {"label": "청사진", "status": gate.blueprint.status},
+        {"label": "승인", "status": gate.approval.status},
+        {"label": "에이전트", "status": gate.agents.status},
+        {"label": "대시보드", "status": gate.dashboard.status},
+    ]
+
+
+def _dashboard_summary(run: FactoryRun) -> dict[str, int]:
+    snapshot = run.orchestration.dashboard_snapshot or {}
+    task_counts = snapshot.get("taskCounts", {})
+    agent_counts = snapshot.get("agentCounts", {})
+    return {
+        "todo": int(task_counts.get("todo", 0)),
+        "in_progress": int(task_counts.get("in_progress", 0)),
+        "pending_approval": int(agent_counts.get("pending_approval", 0)),
+    }
 
 
 app = create_app()

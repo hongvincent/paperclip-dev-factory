@@ -31,12 +31,18 @@
           <button type="button" data-progress-step data-active="false">03 AI Draft</button>
         </div>
 
-        <form id="factory-form" action="/factory" method="post" class="onboarding-form">
-          <input type="hidden" name="persona" value="" />
-          <input type="hidden" name="intent" value="" />
-          <input type="hidden" name="vibe" value="" />
-          <input type="hidden" name="launch_speed" value="" />
-          <input type="hidden" data-prefill-summary-cache value="" />
+        <form
+          id="factory-form"
+          action="/factory"
+          method="post"
+          class="onboarding-form"
+          data-initial-step="{{ form_state.initial_step }}"
+        >
+          <input type="hidden" name="persona" value="{{ form_state.persona }}" />
+          <input type="hidden" name="intent" value="{{ form_state.intent }}" />
+          <input type="hidden" name="vibe" value="{{ form_state.vibe }}" />
+          <input type="hidden" name="launch_speed" value="{{ form_state.launch_speed }}" />
+          <input type="hidden" data-prefill-summary-cache value="{{ form_state.prefill_summary }}" />
 
           <section class="step-panel" data-step>
             <div class="step-copy">
@@ -56,8 +62,9 @@
                 rows="5"
                 required
                 placeholder="예: 운영팀의 반복 요청을 자동 분류하고, 승인과 작업 생성을 한 화면에서 처리하는 서비스"
-              ></textarea>
+              >{{ form_state.idea }}</textarea>
             </label>
+            <p class="step-error" data-step-error="0" hidden></p>
 
             <div class="step-actions">
               <button type="button" class="ghost-btn" data-fill-example>예시 채우기</button>
@@ -116,6 +123,7 @@
                 </div>
               </div>
             </div>
+            <p class="step-error" data-step-error="1" hidden></p>
 
             <div class="step-actions">
               <button type="button" class="ghost-btn" data-prev-step>이전</button>
@@ -140,7 +148,7 @@
 
             <label class="field">
               <span>대상 사용자</span>
-              <textarea name="target_users" rows="3" required placeholder="AI가 추천한 타깃 사용자가 여기에 채워집니다."></textarea>
+              <textarea name="target_users" rows="3" required placeholder="AI가 추천한 타깃 사용자가 여기에 채워집니다.">{{ form_state.target_users }}</textarea>
             </label>
 
             <label class="field">
@@ -150,7 +158,7 @@
                 rows="5"
                 required
                 placeholder="한 줄에 하나씩 입력하세요."
-              ></textarea>
+              >{{ form_state.must_have_features }}</textarea>
             </label>
 
             <label class="field">
@@ -159,14 +167,14 @@
                 name="constraints"
                 rows="4"
                 placeholder="예: 이번 주 데모 우선, 민감 정보는 사용자 검토 후 확정"
-              ></textarea>
+              >{{ form_state.constraints }}</textarea>
             </label>
 
             <label class="field">
               <span>GitHub 공개 범위</span>
               <select id="github_visibility" name="github_visibility">
-                <option value="public">public</option>
-                <option value="private">private</option>
+                <option value="public" {% if form_state.github_visibility == "public" %}selected{% endif %}>public</option>
+                <option value="private" {% if form_state.github_visibility == "private" %}selected{% endif %}>private</option>
               </select>
             </label>
 
@@ -217,6 +225,49 @@
               <h3>{{ result.blueprint.product_name }}</h3>
               <p>{{ result.blueprint.summary }}</p>
 
+              <h4>오케스트레이션 상태</h4>
+              <p class="orchestration-pill" data-mode="{{ "live" if not result.orchestration.dry_run else "dry-run" }}">
+                {% if result.orchestration.dry_run %}
+                  Dry run 모드
+                {% else %}
+                  라이브 Paperclip 연결됨
+                {% endif %}
+              </p>
+              {% if result.orchestration.notes %}
+                <p class="muted-note">{{ result.orchestration.notes[0] }}</p>
+              {% endif %}
+
+              <div class="status-grid">
+                <section class="status-card">
+                  <h4>Approval</h4>
+                  <p>{{ result.orchestration.approval_id or "아직 생성되지 않음" }}</p>
+                </section>
+                <section class="status-card">
+                  <h4>Agent hires</h4>
+                  {% if result.orchestration.agent_hires %}
+                    <ul class="history-list compact">
+                      {% for agent in result.orchestration.agent_hires %}
+                        <li>{{ agent.role }} · {{ agent.status }}</li>
+                      {% endfor %}
+                    </ul>
+                  {% else %}
+                    <p>아직 요청되지 않았습니다.</p>
+                  {% endif %}
+                </section>
+                <section class="status-card">
+                  <h4>Dashboard</h4>
+                  {% if result.orchestration.dashboard_snapshot %}
+                    <ul class="history-list compact">
+                      <li>todo · {{ dashboard_summary.todo }}</li>
+                      <li>in progress · {{ dashboard_summary.in_progress }}</li>
+                      <li>pending approval · {{ dashboard_summary.pending_approval }}</li>
+                    </ul>
+                  {% else %}
+                    <p>대시보드 스냅샷이 아직 없습니다.</p>
+                  {% endif %}
+                </section>
+              </div>
+
               <h4>에이전트 구성</h4>
               <ul>
                 {% for agent in result.blueprint.agent_roster %}
@@ -225,12 +276,10 @@
               </ul>
 
               <h4>검증 게이트</h4>
-              <ul>
-                <li>{{ result.verification_gate.intake.details }}</li>
-                <li>{{ result.verification_gate.blueprint.details }}</li>
-                <li>{{ result.verification_gate.approval.details }}</li>
-                <li>{{ result.verification_gate.agents.details }}</li>
-                <li>{{ result.verification_gate.dashboard.details }}</li>
+              <ul class="history-list compact">
+                {% for item in gate_items %}
+                  <li>{{ item.label }} · {{ item.status }}</li>
+                {% endfor %}
               </ul>
             </article>
           {% else %}
@@ -241,7 +290,7 @@
             <h4>최근 요청</h4>
             <ul class="history-list">
               {% for run in runs[:5] %}
-                <li>{{ run.blueprint.product_name }} · {{ run.created_at }}</li>
+                <li>{{ run.blueprint.product_name }} · {{ run.created_at.strftime("%Y-%m-%d %H:%M") }}</li>
               {% endfor %}
             </ul>
           {% endif %}

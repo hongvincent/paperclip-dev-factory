@@ -28,9 +28,10 @@ class Settings(BaseSettings):
     )
 
     def log_startup_info(self) -> None:
+        paperclip_ready = bool(self.paperclip_base_url and self.paperclip_company_id)
         _logger.info("environment=%s", self.environment)
         _logger.info("openai_api_key=%s", "configured" if self.openai_api_key else "not set")
-        _logger.info("paperclip=%s", "configured" if self.paperclip_base_url else "dry-run mode")
+        _logger.info("paperclip=%s", "configured" if paperclip_ready else "dry-run mode")
         _logger.info("database_path=%s", self.database_path)
 
 
