@@ -166,6 +166,22 @@ def test_factory_form_renders_structured_orchestration_status(sample_run, sample
     assert "app-123" in response.text
     assert "라이브 Paperclip 연결됨" in response.text
     assert "planner · pending_approval" in response.text
+    assert "청사진 생성 완료" in response.text
+    assert "Approval, Agent hires, Dashboard 상태를 바로 확인하세요." in response.text
+    assert 'data-result-ready="true"' in response.text
+    assert "방금 완료된 일" in response.text
+    assert "다음으로 볼 것" in response.text
+
+
+def test_index_renders_submit_feedback_hooks(sample_run, sample_prefill):
+    client = TestClient(create_app(service=FakeService(sample_run, sample_prefill)))
+
+    response = client.get("/")
+
+    assert response.status_code == 200
+    assert "data-submit-button" in response.text
+    assert "data-submit-feedback" in response.text
+    assert 'data-result-ready="false"' in response.text
 
 
 def test_index_formats_recent_run_timestamps(sample_run, sample_prefill):

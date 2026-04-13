@@ -37,6 +37,7 @@
           method="post"
           class="onboarding-form"
           data-initial-step="{{ form_state.initial_step }}"
+          data-has-result="{{ "true" if result else "false" }}"
         >
           <input type="hidden" name="persona" value="{{ form_state.persona }}" />
           <input type="hidden" name="intent" value="{{ form_state.intent }}" />
@@ -145,6 +146,16 @@
             <p class="status-pill" data-prefill-status data-state="idle">
               AI 초안은 아직 생성되지 않았습니다.
             </p>
+            <div
+              class="submission-feedback-panel"
+              data-submit-feedback
+              data-state="{{ "success" if result else "idle" }}"
+              {% if not result %}hidden{% endif %}
+              aria-live="polite"
+            >
+              <strong data-submit-feedback-title>{% if result %}{{ submission_feedback.title }}{% endif %}</strong>
+              <p data-submit-feedback-body>{% if result %}{{ submission_feedback.summary }}{% endif %}</p>
+            </div>
 
             <label class="field">
               <span>대상 사용자</span>
@@ -180,7 +191,15 @@
 
             <div class="step-actions">
               <button type="button" class="ghost-btn" data-prev-step>이전</button>
-              <button type="submit" class="primary-btn">청사진 만들기</button>
+              <button
+                type="submit"
+                class="primary-btn"
+                data-submit-button
+                data-default-label="청사진 만들기"
+                data-loading-label="청사진 생성 중…"
+              >
+                청사진 만들기
+              </button>
             </div>
           </section>
         </form>
@@ -215,13 +234,41 @@
           </div>
         </section>
 
-        <section class="glass-panel result-card">
+        <section
+          class="glass-panel result-card"
+          data-result-card
+          data-result-ready="{{ "true" if result else "false" }}"
+          tabindex="-1"
+        >
           <h2>결과</h2>
           {% if error %}
             <p class="error">{{ error }}</p>
           {% endif %}
           {% if result %}
             <article>
+              <div class="result-feedback-panel" data-submission-feedback aria-live="polite">
+                <span class="eyebrow">Submission complete</span>
+                <p class="result-feedback-title">{{ submission_feedback.title }}</p>
+                <p>{{ submission_feedback.summary }}</p>
+                <div class="result-feedback-grid">
+                  <section class="feedback-block">
+                    <h4>방금 완료된 일</h4>
+                    <ul class="history-list compact">
+                      {% for item in submission_feedback.events %}
+                        <li>{{ item }}</li>
+                      {% endfor %}
+                    </ul>
+                  </section>
+                  <section class="feedback-block">
+                    <h4>다음으로 볼 것</h4>
+                    <ul class="history-list compact">
+                      {% for item in submission_feedback.next_steps %}
+                        <li>{{ item }}</li>
+                      {% endfor %}
+                    </ul>
+                  </section>
+                </div>
+              </div>
               <h3>{{ result.blueprint.product_name }}</h3>
               <p>{{ result.blueprint.summary }}</p>
 

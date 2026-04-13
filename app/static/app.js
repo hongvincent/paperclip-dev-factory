@@ -16,6 +16,11 @@ const ideaField = document.querySelector('textarea[name="idea"]');
 const targetUsersField = document.querySelector('textarea[name="target_users"]');
 const featuresField = document.querySelector('textarea[name="must_have_features"]');
 const constraintsField = document.querySelector('textarea[name="constraints"]');
+const submitButton = document.querySelector("[data-submit-button]");
+const submitFeedbackPanel = document.querySelector("[data-submit-feedback]");
+const submitFeedbackTitle = document.querySelector("[data-submit-feedback-title]");
+const submitFeedbackBody = document.querySelector("[data-submit-feedback-body]");
+const resultCard = document.querySelector("[data-result-card]");
 const stepErrors = new Map(
   Array.from(document.querySelectorAll("[data-step-error]")).map((node) => [
     Number(node.dataset.stepError),
@@ -88,6 +93,26 @@ function setStepError(stepIndex, message) {
 
 function clearStepError(stepIndex) {
   setStepError(stepIndex, "");
+}
+function setSubmitButtonLoading(isLoading) {
+  if (!submitButton) {
+    return;
+  }
+  submitButton.disabled = isLoading;
+  submitButton.dataset.loading = String(isLoading);
+  submitButton.textContent = isLoading
+    ? submitButton.dataset.loadingLabel || "청사진 생성 중…"
+    : submitButton.dataset.defaultLabel || "청사진 만들기";
+}
+
+function setSubmitFeedback(state, title, body) {
+  if (!submitFeedbackPanel || !submitFeedbackTitle || !submitFeedbackBody) {
+    return;
+  }
+  submitFeedbackPanel.hidden = false;
+  submitFeedbackPanel.dataset.state = state;
+  submitFeedbackTitle.textContent = title;
+  submitFeedbackBody.textContent = body;
 }
 
 function setStep(index) {
@@ -189,6 +214,18 @@ function updatePreview() {
       "제약 조건이 여기에 표시됩니다.",
     );
   }
+}
+
+function revealResultCard() {
+  if (!resultCard || resultCard.dataset.resultReady !== "true") {
+    return;
+  }
+  resultCard.dataset.highlighted = "true";
+  const rect = resultCard.getBoundingClientRect();
+  if (rect.top > window.innerHeight * 0.35 || rect.bottom > window.innerHeight) {
+    resultCard.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  resultCard.focus({ preventScroll: true });
 }
 
 async function handlePrefill() {
@@ -293,6 +330,15 @@ form?.addEventListener("input", () => {
   }
   updatePreview();
 });
+
+form?.addEventListener("submit", () => {
+  setSubmitButtonLoading(true);
+  setSubmitFeedback(
+    "loading",
+    "청사진 생성 중",
+    "입력값을 검증하고 결과 카드에 Approval, Agent hires, Dashboard 상태를 준비하고 있습니다.",
+  );
+});
 [
   ["persona", hiddenPersona.value],
   ["intent", hiddenIntent.value],
@@ -312,3 +358,4 @@ if (statusBox && (summaryCache?.value || targetUsersField.value.trim() || featur
 }
 
 setStep(Number(form?.dataset.initialStep || 0));
+revealResultCard();

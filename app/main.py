@@ -184,6 +184,7 @@ def _build_service() -> DevelopmentFactoryService:
 def _split_lines(raw_value: str) -> list[str]:
     values = [line.strip() for line in raw_value.splitlines()]
     return [value for value in values if value]
+
 def _template_context(
     *,
     runs: list[FactoryRun],
@@ -198,6 +199,7 @@ def _template_context(
         "form_state": form_state,
         "gate_items": _gate_items(result) if result else [],
         "dashboard_summary": _dashboard_summary(result) if result else None,
+        "submission_feedback": _submission_feedback(result) if result else None,
     }
 
 
@@ -266,6 +268,60 @@ def _dashboard_summary(run: FactoryRun) -> dict[str, int]:
         "todo": int(task_counts.get("todo", 0)),
         "in_progress": int(task_counts.get("in_progress", 0)),
         "pending_approval": int(agent_counts.get("pending_approval", 0)),
+    }
+
+
+def _submission_feedback(run: FactoryRun) -> dict[str, str | list[str]]:
+    orchestration = run.orchestration
+    dashboard = _dashboard_summary(run)
+    if orchestration.dry_run:
+        summary = (
+            f"'{run.blueprint.product_name}' 청사진이 준비되었습니다. "
+            "결과 카드에서 청사진과 검증 게이트를 먼저 확인하세요."
+        )
+    else:
+        summary = (
+            f"'{run.blueprint.product_name}' 청사진이 준비되었습니다. "
+            "결과 카드에서 방금 생성된 Approval, Agent hires, Dashboard 상태를 바로 확인하세요."
+        )
+
+    events = ["청사진과 검증 게이트가 생성되었습니다."]
+    if orchestration.dry_run:
+        events.append(
+            "현재는 dry run 모드라 "
+            "라이브 Approval과 Agent hire 요청은 보내지지 않았습니다."
+        )
+    elif orchestration.approval_id:
+        events.append(f"Approval {orchestration.approval_id}가 생성되었습니다.")
+    else:
+        events.append("Approval은 아직 생성되지 않았습니다.")
+
+    if orchestration.agent_hires:
+        events.append(
+            f"{len(orchestration.agent_hires)}개 에이전트 역할에 대한 "
+            "요청이 접수되었습니다."
+        )
+    else:
+        events.append("에이전트 요청 상태는 아직 비어 있습니다.")
+
+    if orchestration.dashboard_snapshot:
+        events.append(
+            "Dashboard 스냅샷을 받아 "
+            f"todo {dashboard['todo']}개, "
+            f"pending approval {dashboard['pending_approval']}개 상태를 확인했습니다."
+        )
+    else:
+        events.append("Dashboard 스냅샷은 아직 없습니다.")
+
+    return {
+        "title": "청사진 생성 완료",
+        "summary": summary,
+        "events": events,
+        "next_steps": [
+            "오케스트레이션 상태에서 live/dry-run 여부를 먼저 확인하세요.",
+            "Approval, Agent hires, Dashboard 카드에서 방금 생성된 항목을 확인하세요.",
+            "최근 요청 목록에서 저장된 청사진 이력을 다시 확인하세요.",
+        ],
     }
 
 
